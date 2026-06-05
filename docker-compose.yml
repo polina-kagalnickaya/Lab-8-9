@@ -1,0 +1,95 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6
+    container_name: newyear-mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+    ports:
+      - "27017:27017"
+    networks:
+      - newyear-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: newyear-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - newyear-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: newyear-rabbitmq
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: student
+      RABBITMQ_DEFAULT_PASS: student_secure_rabbit_pass
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - newyear-network
+
+  minio:
+    image: minio/minio
+    container_name: newyear-minio
+    restart: always
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio_admin
+      MINIO_ROOT_PASSWORD: minio_secure_password_change_in_prod
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - newyear-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: newyear-api
+    restart: always
+    ports:
+      - "4200:4200"
+    environment:
+      MONGO_URI: mongodb://admin:admin123@mongodb:27017
+      MONGO_DB: newyear_app
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: student
+      RABBITMQ_PASS: student_secure_rabbit_pass
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minio_admin
+      MINIO_SECRET_KEY: minio_secure_password_change_in_prod
+      MINIO_BUCKET: newyear-files
+      MINIO_USE_SSL: "false"
+      JWT_ACCESS_SECRET: your-super-secret-jwt-key
+      JWT_ACCESS_EXPIRATION: 15m
+      JWT_REFRESH_EXPIRATION: 168h
+      CACHE_WISHES_TTL: 5m
+      CACHE_PROFILE_TTL: 10m
+      SERVER_PORT: "4200"
+    depends_on:
+      - mongodb
+      - redis
+      - rabbitmq
+      - minio
+    networks:
+      - newyear-network
+    # Добавляем эти настройки для безопасности
+    security_opt:
+      - no-new-privileges:false
+    user: root
+
+networks:
+  newyear-network:
+    driver: bridge

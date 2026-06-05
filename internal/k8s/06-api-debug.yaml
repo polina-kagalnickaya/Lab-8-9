@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-debug
+  namespace: wp-labs
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api-debug
+  template:
+    metadata:
+      labels:
+        app: api-debug
+    spec:
+      containers:
+      - name: api
+        image: wp-labs/api:1.0.0
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 4200
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secrets
+        # Временно без проверок здоровья
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
